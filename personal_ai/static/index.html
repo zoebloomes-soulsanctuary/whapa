@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Personal Coach</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">✦</div>
+        <div>
+          <div class="brand-name">Personal Coach</div>
+          <div class="brand-sub">Income · Workbook · Podcast</div>
+        </div>
+      </div>
+      <button class="btn-new" id="newChatBtn">+ New chat</button>
+      <div class="section-label">Conversations</div>
+      <div class="conv-list" id="convList"></div>
+      <button class="btn-profile" id="profileBtn">⚙ My profile &amp; goals</button>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-btn" id="menuBtn" aria-label="Menu">☰</button>
+        <h1 id="chatTitle">New chat</h1>
+      </header>
+
+      <div class="key-banner" id="keyBanner" hidden>
+        No AI is connected yet. Add a key for any AI you use on the Secrets page (for example
+        <strong>ANTHROPIC_API_KEY</strong> for Claude, <strong>OPENAI_API_KEY</strong> for ChatGPT,
+        <strong>GEMINI_API_KEY</strong> for Gemini), then refresh.
+      </div>
+
+      <section class="messages" id="messages">
+        <div class="welcome" id="welcome">
+          <div class="welcome-mark">✦</div>
+          <h2>Your personal coach for financial success</h2>
+          <p>Focused on growing your income, launching your workbook and podcast, creating content, and finding collaborators. Pick which AI answers — they all share your profile, projects and chat history.</p>
+          <div class="suggestions" id="suggestions">
+            <button class="suggestion" data-text="Help me plan the next 30 days to launch my workbook.">Plan my workbook launch</button>
+            <button class="suggestion" data-text="What's a realistic first step to grow my income this month?">Grow my income this month</button>
+            <button class="suggestion" data-text="Help me outline my first 5 podcast episodes.">Outline my first podcast episodes</button>
+            <button class="suggestion" data-text="Who should I look for as collaborators, and how do I reach out?">Find collaborators</button>
+          </div>
+        </div>
+      </section>
+
+      <form class="composer" id="composer">
+        <div class="provider-row">
+          <label for="providerSelect" class="provider-label">AI answering</label>
+          <select id="providerSelect" aria-label="Which AI answers"></select>
+        </div>
+        <div class="composer-row">
+          <textarea id="input" rows="1" placeholder="Ask your coach anything…"></textarea>
+          <button type="submit" class="send-btn" id="sendBtn" aria-label="Send">➤</button>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <!-- Profile drawer -->
+  <div class="overlay" id="profileOverlay" hidden>
+    <div class="drawer" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
+      <div class="drawer-head">
+        <h2 id="profileTitle">My profile &amp; goals</h2>
+        <button class="icon-btn" id="profileClose" aria-label="Close">✕</button>
+      </div>
+      <p class="drawer-hint">Your coach reads this before every reply so the advice fits you.</p>
+      <label>Your name<input id="p_name" type="text" placeholder="e.g. Alex"></label>
+      <label>Income goal<input id="p_income_goal" type="text" placeholder="e.g. Add $2,000/month from my workbook"></label>
+      <label>Workbook project<textarea id="p_workbook" rows="2" placeholder="What's the workbook about, and where are you in it?"></textarea></label>
+      <label>Podcast project<textarea id="p_podcast" rows="2" placeholder="Topic, audience, launch date…"></textarea></label>
+      <label>Other context<textarea id="p_notes" rows="3" placeholder="Skills, time available, content channels, collaborators you want…"></textarea></label>
+      <div class="drawer-actions">
+        <button class="btn-save" id="profileSave">Save</button>
+        <span class="save-note" id="saveNote"></span>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
