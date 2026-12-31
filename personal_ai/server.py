@@ -65,7 +65,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/health":
             return self._json(200, {"ok": True})
         if path == "/api/status":
-            return self._json(200, {"ai_configured": ai.is_configured()})
+            return self._json(200, {"ai_configured": ai.is_configured(), "providers": ai.list_providers()})
         if path == "/api/profile":
             return self._json(200, db.get_profile())
         if path == "/api/conversations":
@@ -119,16 +119,23 @@ class Handler(BaseHTTPRequestHandler):
         db.set_title_if_default(cid, text[:60])
 
         history = db.get_messages(cid)[-HISTORY_LIMIT:]
-        messages = [{"role": "system", "content": build_system_prompt(db.get_profile())}]
-        messages += [{"role": m["role"], "content": m["content"]} for m in history if m["role"] in ("user", "assistant")]
+        messages = [
+            {"role": m["role"], "content": m["content"]}
+            for m in history if m["role"] in ("user", "assistant")
+        ]
+
+        # Every AI gets the same profile, projects and conversation history.
+        provider = str(body.get("provider") or "").strip()
+        if not provider:
+            provider = next((p["id"] for p in ai.list_providers() if p["configured"]), "openai")
 
         try:
-            reply = ai.chat(messages)
+            reply = ai.chat(provider, build_system_prompt(db.get_profile()), messages)
         except ai.AIError as e:
             return self._json(502, {"error": str(e), "conversation_id": cid})
 
-        db.add_message(cid, "assistant", reply)
-        return self._json(200, {"conversation_id": cid, "reply": reply})
+        db.add_message(cid, "assistant", reply, provider)
+        return self._json(200, {"conversation_id": cid, "reply": reply, "provider": provider})
 
 
 def main():

@@ -42,10 +42,15 @@ def init():
                 conversation_id INTEGER NOT NULL REFERENCES conversation(id) ON DELETE CASCADE,
                 role TEXT NOT NULL,
                 content TEXT NOT NULL,
+                provider TEXT NOT NULL DEFAULT '',
                 created_at REAL NOT NULL
             );
             """
         )
+        # Older databases were created before multi-AI support: add the provider column.
+        cols = [r["name"] for r in con.execute("PRAGMA table_info(message)").fetchall()]
+        if "provider" not in cols:
+            con.execute("ALTER TABLE message ADD COLUMN provider TEXT NOT NULL DEFAULT ''")
 
 
 def get_profile():
@@ -97,19 +102,19 @@ def conversation_exists(cid):
 def get_messages(cid):
     with _lock, _connect() as con:
         rows = con.execute(
-            "SELECT id, role, content, created_at FROM message WHERE conversation_id=? ORDER BY id",
+            "SELECT id, role, content, provider, created_at FROM message WHERE conversation_id=? ORDER BY id",
             (cid,),
         ).fetchall()
         return [dict(r) for r in rows]
 
 
-def add_message(cid, role, content):
+def add_message(cid, role, content, provider=""):
     with _lock, _connect() as con:
         cur = con.execute(
-            "INSERT INTO message (conversation_id, role, content, created_at) VALUES (?, ?, ?, ?)",
-            (cid, role, content, time.time()),
+            "INSERT INTO message (conversation_id, role, content, provider, created_at) VALUES (?, ?, ?, ?, ?)",
+            (cid, role, content, provider or "", time.time()),
         )
-        return {"id": cur.lastrowid, "role": role, "content": content}
+        return {"id": cur.lastrowid, "role": role, "content": content, "provider": provider or ""}
 
 
 def set_title_if_default(cid, title):

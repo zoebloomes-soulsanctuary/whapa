@@ -29,14 +29,16 @@
       </header>
 
       <div class="key-banner" id="keyBanner" hidden>
-        Your AI key isn't set yet. Add <strong>OPENAI_API_KEY</strong> in the app's Secrets, then refresh.
+        No AI is connected yet. Add a key for any AI you use on the Secrets page (for example
+        <strong>ANTHROPIC_API_KEY</strong> for Claude, <strong>OPENAI_API_KEY</strong> for ChatGPT,
+        <strong>GEMINI_API_KEY</strong> for Gemini), then refresh.
       </div>
 
       <section class="messages" id="messages">
         <div class="welcome" id="welcome">
           <div class="welcome-mark">✦</div>
           <h2>Your personal coach for financial success</h2>
-          <p>Focused on growing your income, launching your workbook and podcast, creating content, and finding collaborators.</p>
+          <p>Focused on growing your income, launching your workbook and podcast, creating content, and finding collaborators. Pick which AI answers — they all share your profile, projects and chat history.</p>
           <div class="suggestions" id="suggestions">
             <button class="suggestion" data-text="Help me plan the next 30 days to launch my workbook.">Plan my workbook launch</button>
             <button class="suggestion" data-text="What's a realistic first step to grow my income this month?">Grow my income this month</button>
@@ -47,8 +49,14 @@
       </section>
 
       <form class="composer" id="composer">
-        <textarea id="input" rows="1" placeholder="Ask your coach anything…"></textarea>
-        <button type="submit" class="send-btn" id="sendBtn" aria-label="Send">➤</button>
+        <div class="provider-row">
+          <label for="providerSelect" class="provider-label">AI answering</label>
+          <select id="providerSelect" aria-label="Which AI answers"></select>
+        </div>
+        <div class="composer-row">
+          <textarea id="input" rows="1" placeholder="Ask your coach anything…"></textarea>
+          <button type="submit" class="send-btn" id="sendBtn" aria-label="Send">➤</button>
+        </div>
       </form>
     </main>
   </div>

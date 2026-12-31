@@ -5,7 +5,17 @@ const sendBtn = $("sendBtn");
 const convListEl = $("convList");
 const chatTitleEl = $("chatTitle");
 
-let state = { conversationId: null, conversations: [], busy: false };
+let state = { conversationId: null, conversations: [], busy: false, providers: [], provider: "" };
+
+function providerLabel(id) {
+  const p = state.providers.find((x) => x.id === id);
+  return p ? p.label : "";
+}
+
+function selectedProvider() {
+  const id = $("providerSelect").value;
+  return id || state.provider || "";
+}
 
 async function api(path, options = {}) {
   const res = await fetch(path, {
@@ -26,14 +36,24 @@ function scrollToBottom() {
   messagesEl.scrollTop = messagesEl.scrollHeight;
 }
 
-function addBubble(role, text, extraClass = "") {
+function addBubble(role, text, extraClass = "", provider = "") {
   $("welcome")?.remove();
   const row = document.createElement("div");
   row.className = `msg-row ${role} ${extraClass}`.trim();
+  const wrap = document.createElement("div");
+  wrap.className = "bubble-wrap";
   const bubble = document.createElement("div");
   bubble.className = "bubble";
   bubble.textContent = text;
-  row.appendChild(bubble);
+  wrap.appendChild(bubble);
+  const label = providerLabel(provider);
+  if (role === "assistant" && label) {
+    const meta = document.createElement("div");
+    meta.className = "msg-meta";
+    meta.textContent = label;
+    wrap.appendChild(meta);
+  }
+  row.appendChild(wrap);
   messagesEl.appendChild(row);
   scrollToBottom();
   return bubble;
@@ -80,7 +100,7 @@ async function openConversation(id) {
   const conv = state.conversations.find((c) => c.id === id);
   chatTitleEl.textContent = conv ? conv.title : "Chat";
   messagesEl.innerHTML = "";
-  for (const m of data.messages) addBubble(m.role, m.content);
+  for (const m of data.messages) addBubble(m.role, m.content, "", m.provider || "");
   if (!data.messages.length) addBubble("assistant", "Hi! What would you like to work on today?");
   closeSidebar();
   renderConversations();
@@ -93,7 +113,7 @@ function startNewChat() {
     <div class="welcome" id="welcome">
       <div class="welcome-mark">✦</div>
       <h2>Your personal coach for financial success</h2>
-      <p>Focused on growing your income, launching your workbook and podcast, creating content, and finding collaborators.</p>
+      <p>Focused on growing your income, launching your workbook and podcast, creating content, and finding collaborators. Pick which AI answers — they all share your profile, projects and chat history.</p>
       <div class="suggestions" id="suggestions">
         <button class="suggestion" data-text="Help me plan the next 30 days to launch my workbook.">Plan my workbook launch</button>
         <button class="suggestion" data-text="What's a realistic first step to grow my income this month?">Grow my income this month</button>
@@ -127,12 +147,12 @@ async function sendMessage(textOverride) {
   try {
     const { ok, data } = await api("/api/chat", {
       method: "POST",
-      body: { message: text, conversation_id: state.conversationId },
+      body: { message: text, conversation_id: state.conversationId, provider: selectedProvider() },
     });
     typing.parentElement.remove();
     if (data.conversation_id && !state.conversationId) state.conversationId = data.conversation_id;
     if (ok) {
-      addBubble("assistant", data.reply);
+      addBubble("assistant", data.reply, "", data.provider || "");
     } else {
       addBubble("assistant", data.error || "Something went wrong. Please try again.", "error");
     }
@@ -191,10 +211,48 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") $("profileOverlay").hidden = true;
 });
 
+/* ---------- AI providers ---------- */
+async function loadProviders() {
+  const { data } = await api("/api/status");
+  state.providers = data.providers || [];
+  if (data.ai_configured === false) $("keyBanner").hidden = false;
+
+  const select = $("providerSelect");
+  const saved = localStorage.getItem("coach_provider") || "";
+  select.innerHTML = "";
+  const configured = state.providers.filter((p) => p.configured);
+  const unconfigured = state.providers.filter((p) => !p.configured);
+
+  for (const p of configured) {
+    const opt = document.createElement("option");
+    opt.value = p.id;
+    opt.textContent = `${p.label} · ${p.strength}`;
+    select.appendChild(opt);
+  }
+  if (unconfigured.length) {
+    const grp = document.createElement("optgroup");
+    grp.label = "Not connected yet — add a key on the Secrets page";
+    for (const p of unconfigured) {
+      const opt = document.createElement("option");
+      opt.value = p.id;
+      opt.disabled = true;
+      opt.textContent = `${p.label} · ${p.strength} (needs ${p.key_env})`;
+      grp.appendChild(opt);
+    }
+    select.appendChild(grp);
+  }
+  if (configured.some((p) => p.id === saved)) select.value = saved;
+  state.provider = configured.length ? select.value : "";
+}
+
+$("providerSelect").addEventListener("change", () => {
+  state.provider = $("providerSelect").value;
+  localStorage.setItem("coach_provider", state.provider);
+});
+
 /* ---------- init ---------- */
 (async function init() {
   bindSuggestions();
-  const status = await api("/api/status");
-  if (status.data && status.data.ai_configured === false) $("keyBanner").hidden = false;
+  await loadProviders();
   await Promise.all([loadConversations(), loadProfile()]);
 })();
